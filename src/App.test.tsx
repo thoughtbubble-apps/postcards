@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import App from "./App";
 
@@ -41,4 +41,32 @@ test("renders PostcardPop app", () => {
 	const { getByTestId } = render(<App />);
 	const appElement = getByTestId("home");
 	expect(appElement).toBeInTheDocument();
+});
+
+test("Enter and Space flip the focused postcard", () => {
+	localStorage.setItem("pc:seenTutorial", "true");
+	render(<App />);
+	const card = screen.getByRole("button", { name: "Click to flip postcard" });
+
+	fireEvent.keyDown(card, { key: "Enter" });
+	expect(screen.getByRole("textbox", { name: "Your message" })).toBeInTheDocument();
+	fireEvent.keyDown(card, { key: "Enter", repeat: true });
+	expect(screen.getByRole("textbox", { name: "Your message" })).toBeInTheDocument();
+
+	fireEvent.keyDown(card, { key: " " });
+	expect(screen.getByRole("textbox", { name: "Your message" })).toBeInTheDocument();
+	fireEvent.keyUp(card, { key: " " });
+	expect(screen.getByRole("textbox", { name: "Postcard image URL" })).toBeInTheDocument();
+});
+
+test("keyboard input in a postcard field does not flip the card", () => {
+	localStorage.setItem("pc:seenTutorial", "true");
+	render(<App />);
+	const input = screen.getByRole("textbox", { name: "Postcard image URL" });
+
+	fireEvent.keyDown(input, { key: "Enter" });
+	fireEvent.keyDown(input, { key: " " });
+	fireEvent.keyUp(input, { key: " " });
+	expect(input).toBeInTheDocument();
+	expect(screen.queryByRole("textbox", { name: "Your message" })).not.toBeInTheDocument();
 });

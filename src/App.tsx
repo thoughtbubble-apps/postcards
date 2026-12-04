@@ -380,6 +380,21 @@ function App() {
 				<div
 					className="flip-card"
 					onClick={handleFlip}
+					onKeyDown={(event) => {
+						if (event.target !== event.currentTarget) return;
+						if (event.key === "Enter") {
+							event.preventDefault();
+							if (!event.repeat) handleFlip();
+						} else if (event.key === " ") {
+							event.preventDefault();
+						}
+					}}
+					onKeyUp={(event) => {
+						if (event.target === event.currentTarget && event.key === " ") {
+							event.preventDefault();
+							handleFlip();
+						}
+					}}
 					role="button"
 					aria-label="Click to flip postcard"
 					tabIndex={0}
