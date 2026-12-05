@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "deploy:cloudflare": "bun run build --base / && cf deploy ./build",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -25,6 +26,7 @@
     "@types/react": "^19.0.8",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^4.3.4",
+    "cf": "1.0.0-rc.7",
     "jsdom": "^26.0.0",
     "typescript": "^5.7.3",
     "vite": "^6.3.2",

@@ -1,6 +1,6 @@
 # PostcardPop
 
-Create & share beautiful digital postcards.
+Create and share digital postcards with [PostcardPop](https://postcardpop.briansunter.com/).
 
 ## Tech Stack
 
@@ -35,11 +35,15 @@ bun run test        # run once
 bun run test:watch  # watch mode
 ```
 
-## CI/CD
+## Production deployment
 
-GitHub Actions workflows for:
+Run `bun run deploy:cloudflare` with Node.js 22.18 or later and Bun installed. This builds root-relative assets and publishes them to Cloudflare Workers using `cloudflare.config.ts`.
 
-- Building and deploying to GitHub Pages on push to `master`
+## CI
+
+GitHub Actions also runs:
+
+- The existing GitHub Pages deployment
 - Running unit tests on pull requests
 - Cypress E2E tests
 - Lighthouse performance audits
