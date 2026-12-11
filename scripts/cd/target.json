@@ -40,17 +40,9 @@
     "redact_query_string": true
   },
   "lighthouse": true,
-  "sourceTargets": {
-    "14": {
-      "targetPrNumber": 14,
-      "workerName": "postcards-pr-14",
-      "headRef": "codex/cloudflare-delivery"
-    },
-    "15": {
-      "targetPrNumber": 14,
-      "workerName": "postcards-pr-14",
-      "headRef": "codex/trusted-worker-delivery-source"
-    }
+  "sourceAdmissions": {
+    "codex/cloudflare-delivery": ["master"],
+    "codex/trusted-worker-delivery-source": ["codex/cloudflare-delivery"]
   },
   "stackedSource": {
     "prNumber": 15,
@@ -61,11 +53,21 @@
   "staging": {
     "permanent": true,
     "cleanup": false,
-    "workerName": "postcards-pr-14",
-    "targetPrNumber": 14,
+    "provisioned": false,
+    "workerName": "postcards-preview",
     "accountId": "39294887f3cbf359bcdce0d9326f9382",
-    "origin": "https://postcards-pr-14.bsunter.workers.dev",
-    "scriptTag": "56411f9a3fcd48f38a38a553a9350ad5",
-    "createdOn": "2026-10-16T00:27:57.746095Z"
+    "host": "preview-postcards.briansunter.com",
+    "origin": "https://preview-postcards.briansunter.com",
+    "zoneName": "briansunter.com",
+    "zoneId": null,
+    "domainId": null,
+    "certificateId": null,
+    "scriptTag": null,
+    "createdOn": null,
+    "access": {
+      "applicationName": "postcards dedicated preview",
+      "applicationId": null,
+      "policySha256": null
+    }
   }
 }
