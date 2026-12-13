@@ -7,17 +7,18 @@ on:
     branches: [master]
     types: [closed]
 permissions:
-  actions: read
   contents: read
   pull-requests: read
 jobs:
   identify:
     if: >-
-      github.event_name == 'pull_request_target' ||
+      github.event.repository.private == false && github.repository == 'thoughtbubble-apps/postcards' &&
+      (github.event_name == 'pull_request_target' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.repository.full_name == github.repository)
-    runs-on: thoughtbubble-ci-prod
+       github.event.workflow_run.path == '.github/workflows/cf-site.yml' &&
+       github.event.workflow_run.repository.full_name == github.repository))
+    runs-on: ubuntu-latest
     outputs:
       pr: ${{ steps.source.outputs.pr }}
       sha: ${{ steps.source.outputs.sha }}
@@ -40,9 +41,9 @@ jobs:
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
   reconcile:
     needs: identify
-    if: needs.identify.outputs.pr != ''
-    runs-on: thoughtbubble-ci-prod
-    timeout-minutes: 12
+    if: github.event.repository.private == false && github.repository == 'thoughtbubble-apps/postcards' && needs.identify.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment:
       name: cf-delivery
       url: ${{ steps.publish.outputs.url }}
@@ -73,13 +74,20 @@ jobs:
           elif jq -e --arg sha "$SHA" --arg repo "$HEAD_REPO" '.head.repo.full_name == $repo and .head.sha == $sha' "$RUNNER_TEMP/pr.json" >/dev/null; then
             echo 'action=publish' >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+      - name: Rebuild the validated public revision with trusted build instructions
         if: steps.state.outputs.action == 'publish'
-        with:
-          name: site-${{ needs.identify.outputs.sha }}
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-          path: dist
+        env:
+          SOURCE_SHA: ${{ needs.identify.outputs.sha }}
+        run: bash .github/scripts/build-site.sh
+      - name: Check the PR again after the isolated build
+        if: steps.state.outputs.action == 'publish'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" |
+            jq -e --arg repo "$HEAD_REPO" --arg sha "$SHA" --arg base "$GITHUB_REPOSITORY" '
+              .state == "open" and .base.ref == "master" and .base.repo.full_name == $base
+              and .head.sha == $sha and .head.repo.full_name == $repo' >/dev/null
       - id: publish
         name: Publish tested static assets behind Cloudflare Access
         if: steps.state.outputs.action == 'publish'
@@ -93,7 +101,7 @@ jobs:
           npx --yes wrangler@4.149.0 preview --config wrangler.ci.jsonc --worker-name postcardpop --name "pr-$PR" --tag "${SHA:0:12}" --json > "$RUNNER_TEMP/preview.json"
           url=$(sed -n '/^{$/,$p' "$RUNNER_TEMP/preview.json" | jq -er '.preview.urls[0]')
           test "${url%/}" = "https://pr-$PR-postcardpop.bsunter.workers.dev"
-          for attempt in {1..12}; do
+          for _ in {1..12}; do
             target=$(curl -sS --max-time 10 -o /dev/null -w '%{redirect_url}' "$url") || true
             if [[ "$target" == https://briansunter.cloudflareaccess.com/* ]]; then
               echo "url=$url" >> "$GITHUB_OUTPUT"
